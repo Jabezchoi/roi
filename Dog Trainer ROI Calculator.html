@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dog Trainer Ads ROI Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .brand-name {
+            font-size: 1.8em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+            opacity: 0.95;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .input-group input {
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-bottom: 30px;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .calculate-btn:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            display: none;
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 30px;
+            border: 2px solid #e0e7ff;
+        }
+
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #e0e7ff;
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            font-weight: 500;
+            color: #555;
+        }
+
+        .metric-value {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .metric-value.positive {
+            color: #10b981;
+        }
+
+        .metric-value.negative {
+            color: #ef4444;
+        }
+
+        .roi-highlight {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .roi-highlight .roi-number {
+            font-size: 3em;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+
+        .roi-highlight .roi-label {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB4AAAAJYCAYAAACFAWa3AAAACXBIWXMAAAsTAAALEwEAmpwYAAAKT2lDQ1BQaG90b3Nob3AgSUNDIHByb2ZpbGUAAHjanVNnVFPpFj333vRCS4iAlEtvUhUIIFJCi4AUkSYqIQkQSogMAIoNSAgyBEREBIemKAiigAwoRDAoEBIRFRQWDQgMERgcGBUXFBYaHBkaGh0dICMiJyYnJicmJyclJSUkJCQjIiMiIyIjICAkJiYmJiYmJiYmJiYmJiYmJSUlJSUlJSUlJSQkJCQkJCQkJCMjIyMjIyMjIyMjIyMjIyIiIiIiIiIiIiIiIiIiIiEhISEhISEhISEhISEhISEhERERERERERERERERERERERAQEBAQEBAQEBAQEBAQEA8PDw8ODg4ODg4PDg4NDQ0PDQ0NDAwMDAwMDAwLCgoKCgoKCgkJCQkJCQkJCQkJCQkJCQgICAgICAgICAgICAgHBwcHBwcHBwcHBgYGBgYGBgYGBgYGBgYGBQUFBQUFBQUFBQQEBAQEBAQEBAQEBAQDAwMDAwMDAwMDAgICAgICAgICAgICAgICAQEBAQEBAQEBAQEBAQEBAQEAAQEBAQEBAQEBAQEBAQEBAQAAAQEBAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwMDAwMDAwMDAwMDAwMCAgICAgICAgICAgICAYGBgYGBgYGBgYGBgYFBQUFBQUFBQUFBQUEBAQEBAQEBAQEBAQDAwMDAwMDAwMDAgICAgICAgICAgICAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/7QAsUGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAA8cAgAAAgAMHAJ4AAA=" class="logo" alt="The Digital Canine">
+            <h1>ROI Calculator</h1>
+            <p>Calculate your potential return on investment with our ads system</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="monthlyAdSpend">Monthly Ad Spend ($)</label>
+                    <input type="number" id="monthlyAdSpend" value="500" min="0" step="50">
+                </div>
+                
+                <div class="input-group">
+                    <label for="leadCost">Cost Per Lead ($)</label>
+                    <input type="number" id="leadCost" value="25" min="0" step="1">
+                </div>
+                
+                <div class="input-group">
+                    <label for="conversionRate">Lead to Client Conversion Rate (%)</label>
+                    <input type="number" id="conversionRate" value="30" min="0" max="100" step="1">
+                </div>
+                
+                <div class="input-group">
+                    <label for="avgPackagePrice">Average Training Package Price ($)</label>
+                    <input type="number" id="avgPackagePrice" value="800" min="0" step="50">
+                </div>
+                
+                <div class="input-group">
+                    <label for="clientLifetimeValue">Client Lifetime Value ($)</label>
+                    <input type="number" id="clientLifetimeValue" value="1200" min="0" step="50">
+                </div>
+                
+                <div class="input-group">
+                    <label for="profitMargin">Profit Margin (%)</label>
+                    <input type="number" id="profitMargin" value="60" min="0" max="100" step="1">
+                </div>
+            </div>
+            
+            <button class="calculate-btn" onclick="calculateROI()">Calculate ROI</button>
+            
+            <div class="results" id="results">
+                <h2>Your Projected Results</h2>
+                
+                <div class="metric">
+                    <span class="metric-label">Monthly Leads Generated</span>
+                    <span class="metric-value" id="monthlyLeads">0</span>
+                </div>
+                
+                <div class="metric">
+                    <span class="metric-label">New Clients per Month</span>
+                    <span class="metric-value" id="newClients">0</span>
+                </div>
+                
+                <div class="metric">
+                    <span class="metric-label">Monthly Revenue</span>
+                    <span class="metric-value" id="monthlyRevenue">$0</span>
+                </div>
+                
+                <div class="metric">
+                    <span class="metric-label">Monthly Profit</span>
+                    <span class="metric-value" id="monthlyProfit">$0</span>
+                </div>
+                
+                <div class="metric">
+                    <span class="metric-label">Net Monthly Profit (After Ad Spend)</span>
+                    <span class="metric-value" id="netProfit">$0</span>
+                </div>
+                
+                <div class="metric">
+                    <span class="metric-label">Client Lifetime Value Revenue</span>
+                    <span class="metric-value" id="lifetimeRevenue">$0</span>
+                </div>
+                
+                <div class="roi-highlight">
+                    <div class="roi-label">Return on Investment (ROI)</div>
+                    <div class="roi-number" id="roiPercentage">0%</div>
+                    <div class="roi-label">For every $1 spent, you earn <span id="roiMultiplier">$0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateROI() {
+            const adSpend = parseFloat(document.getElementById('monthlyAdSpend').value) || 0;
+            const leadCost = parseFloat(document.getElementById('leadCost').value) || 0;
+            const conversionRate = parseFloat(document.getElementById('conversionRate').value) / 100 || 0;
+            const avgPackagePrice = parseFloat(document.getElementById('avgPackagePrice').value) || 0;
+            const clientLTV = parseFloat(document.getElementById('clientLifetimeValue').value) || 0;
+            const profitMargin = parseFloat(document.getElementById('profitMargin').value) / 100 || 0;
+
+            const monthlyLeads = leadCost > 0 ? Math.floor(adSpend / leadCost) : 0;
+            const newClients = Math.floor(monthlyLeads * conversionRate);
+            const monthlyRevenue = newClients * avgPackagePrice;
+            const monthlyProfit = monthlyRevenue * profitMargin;
+            const netProfit = monthlyProfit - adSpend;
+            const lifetimeRevenue = newClients * clientLTV;
+            const lifetimeProfit = lifetimeRevenue * profitMargin;
+            const netLifetimeProfit = lifetimeProfit - adSpend;
+            
+            const roi = adSpend > 0 ? ((netLifetimeProfit / adSpend) * 100) : 0;
+            const roiMultiplier = adSpend > 0 ? (lifetimeProfit / adSpend).toFixed(2) : 0;
+
+            document.getElementById('monthlyLeads').textContent = monthlyLeads;
+            document.getElementById('newClients').textContent = newClients;
+            document.getElementById('monthlyRevenue').textContent = '$' + monthlyRevenue.toLocaleString();
+            document.getElementById('monthlyProfit').textContent = '$' + monthlyProfit.toLocaleString();
+            
+            const netProfitElement = document.getElementById('netProfit');
+            netProfitElement.textContent = '$' + netProfit.toLocaleString();
+            netProfitElement.className = 'metric-value ' + (netProfit >= 0 ? 'positive' : 'negative');
+            
+            document.getElementById('lifetimeRevenue').textContent = '$' + lifetimeRevenue.toLocaleString();
+            document.getElementById('roiPercentage').textContent = roi.toFixed(0) + '%';
+            document.getElementById('roiMultiplier').textContent = '$' + roiMultiplier;
+
+            document.getElementById('results').classList.add('show');
+        }
+
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculateROI();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
