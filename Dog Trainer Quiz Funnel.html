@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Your Dog's Custom Training Plan</title>
+<!--
+  ============================================================================
+  THE DIGITAL CANINE — LOCAL DOG TRAINER QUIZ FUNNEL (woofz-style)
+  ============================================================================
+  Single-file, no dependencies. Drop it on any host or a Meta-friendly page.
+
+  HOW TO CUSTOMIZE PER CLIENT  --> edit the CONFIG object in the <script>:
+    1. business      -> name, phone, service area, booking link
+    2. enabledServices -> turn services ON/OFF (not every client offers all).
+                          The goal screen + result branching auto-rebuild.
+    3. brand         -> swap the two gradient colors to the client's palette.
+
+  GOAL -> SERVICE branching: each goal option carries a `service` key. The
+  recommended program on the result screen is chosen from that key, falling
+  back to the client's first enabled service if a goal maps to something they
+  don't offer.
+
+  LEAD DATA: on submit, answers + contact are logged to console and pushed to
+  window.dataLayer (hook up GTM / Meta CAPI / your CRM in submitLead()).
+  ============================================================================
+-->
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --c1:#667eea;            /* brand gradient start */
+    --c2:#764ba2;            /* brand gradient end   */
+    --ink:#1f2433;
+    --muted:#6b7280;
+    --line:#e7e8f5;
+    --card:#ffffff;
+    --bg:#f4f3fb;
+    --good:#10b981;
+  }
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+    background:linear-gradient(160deg,var(--c1) 0%,var(--c2) 100%);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;
+  }
+  .phone{
+    width:100%;max-width:460px;background:var(--bg);
+    border-radius:26px;overflow:hidden;
+    box-shadow:0 24px 70px rgba(20,16,60,.35);
+    display:flex;flex-direction:column;min-height:640px;
+  }
+
+  /* ---------- top bar / progress ---------- */
+  .topbar{
+    background:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;
+    border-bottom:1px solid var(--line);
+  }
+  .back{
+    border:none;background:#f0f0fa;color:var(--c2);width:34px;height:34px;
+    border-radius:50%;font-size:18px;cursor:pointer;flex:0 0 auto;
+    display:none;align-items:center;justify-content:center;line-height:1;
+  }
+  .back.show{display:flex}
+  .brandmini{font-weight:700;font-size:.82rem;letter-spacing:.4px;color:var(--c2);flex:1;text-align:center}
+  .brandmini small{display:block;font-weight:500;color:var(--muted);letter-spacing:.2px;font-size:.66rem;text-transform:uppercase}
+  .spacer{width:34px;flex:0 0 auto}
+  .progress{height:6px;background:#ececf6}
+  .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c1),var(--c2));transition:width .35s ease}
+
+  /* ---------- screen container ---------- */
+  .screen{padding:26px 20px 30px;flex:1;display:flex;flex-direction:column;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .step-count{font-size:.72rem;font-weight:600;color:var(--c2);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+  h1.q{font-size:1.42rem;line-height:1.25;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:.95rem;margin-bottom:20px;line-height:1.45}
+
+  /* ---------- option cards ---------- */
+  .opts{display:flex;flex-direction:column;gap:12px}
+  .opt{
+    display:flex;align-items:center;gap:14px;background:var(--card);
+    border:2px solid var(--line);border-radius:16px;padding:15px 16px;
+    cursor:pointer;text-align:left;font-size:1rem;color:var(--ink);
+    transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease;
+    width:100%;
+  }
+  .opt:hover{border-color:var(--c1);transform:translateY(-1px);box-shadow:0 8px 22px rgba(102,126,234,.16)}
+  .opt:active{transform:translateY(0)}
+  .opt.selected{border-color:var(--c2);box-shadow:0 0 0 3px rgba(118,75,162,.15)}
+  .opt .emoji{font-size:1.7rem;flex:0 0 auto;width:34px;text-align:center}
+  .opt .ot{flex:1}
+  .opt .ot b{display:block;font-weight:600}
+  .opt .ot span{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}
+  .opt .check{
+    width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;
+  }
+  .opt.selected .check{background:var(--c2);border-color:var(--c2)}
+
+  /* ---------- inputs ---------- */
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .field label{font-weight:600;font-size:.86rem}
+  .field input{
+    padding:14px 14px;border:2px solid var(--line);border-radius:12px;font-size:1rem;background:#fff;
+  }
+  .field input:focus{outline:none;border-color:var(--c1);box-shadow:0 0 0 3px rgba(102,126,234,.12)}
+
+  /* ---------- buttons ---------- */
+  .cta{
+    margin-top:auto;width:100%;padding:16px;border:none;border-radius:14px;cursor:pointer;
+    font-size:1.05rem;font-weight:700;color:#fff;
+    background:linear-gradient(135deg,var(--c1),var(--c2));
+    transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease;
+  }
+  .cta:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(102,126,234,.4)}
+  .cta:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  .cta.secondary{background:#fff;color:var(--c2);border:2px solid var(--c2);margin-top:10px}
+  .micro{margin-top:12px;text-align:center;font-size:.74rem;color:var(--muted);line-height:1.4}
+
+  /* ---------- intro / hero ---------- */
+  .hero{text-align:center;display:flex;flex-direction:column;flex:1}
+  .hero .paw{font-size:3.2rem;margin-bottom:6px}
+  .hero h1{font-size:1.7rem;line-height:1.2;margin-bottom:10px}
+  .hero p{color:var(--muted);font-size:1rem;line-height:1.5;margin-bottom:18px;padding:0 4px}
+  .trust{display:flex;justify-content:center;gap:18px;margin:6px 0 18px;flex-wrap:wrap}
+  .trust div{font-size:.74rem;color:var(--muted)}
+  .trust b{display:block;color:var(--c2);font-size:1.05rem}
+  .stars{color:#f5a623;font-size:.95rem;letter-spacing:1px}
+
+  /* ---------- loader ---------- */
+  .loader{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}
+  .ring{width:64px;height:64px;border-radius:50%;border:6px solid #e7e6f4;border-top-color:var(--c2);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loader h2{font-size:1.2rem}
+  .loader .tick{color:var(--muted);font-size:.9rem;min-height:1.3em}
+
+  /* ---------- result ---------- */
+  .result .badge{display:inline-block;background:#eef0ff;color:var(--c2);font-weight:700;font-size:.72rem;
+    text-transform:uppercase;letter-spacing:1px;padding:6px 12px;border-radius:999px;margin-bottom:12px}
+  .result h1{font-size:1.55rem;line-height:1.22;margin-bottom:10px}
+  .result .reco{
+    background:#fff;border:2px solid var(--line);border-radius:16px;padding:18px;margin:6px 0 16px;
+  }
+  .result .reco .rtitle{display:flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:700;margin-bottom:8px}
+  .result .reco p{color:#3c4257;font-size:.92rem;line-height:1.5}
+  .result ul{list-style:none;margin:10px 0 0;display:flex;flex-direction:column;gap:8px}
+  .result ul li{position:relative;padding-left:26px;font-size:.9rem;color:#3c4257;line-height:1.4}
+  .result ul li:before{content:"✓";position:absolute;left:0;top:0;color:var(--good);font-weight:800}
+  .summary{background:#f7f7fd;border-radius:12px;padding:12px 14px;font-size:.8rem;color:var(--muted);margin-bottom:6px;line-height:1.6}
+  .summary b{color:var(--ink)}
+
+  .done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+  .done .big{font-size:3rem}
+  .done h1{font-size:1.5rem}
+  .done p{color:var(--muted);line-height:1.5}
+  .callbox{background:#fff;border:2px solid var(--line);border-radius:14px;padding:16px;width:100%}
+  .callbox a{color:var(--c2);font-weight:700;text-decoration:none;font-size:1.2rem}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="topbar">
+    <button class="back" id="backBtn" aria-label="Back">‹</button>
+    <div class="brandmini" id="brandMini">THE DIGITAL CANINE<small>Find Your Dog's Plan</small></div>
+    <div class="spacer"></div>
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+  <div id="screen" class="screen"></div>
+</div>
+
+<script>
+/* ===========================================================================
+   1) CONFIG  — edit per client
+   =========================================================================== */
+const CONFIG = {
+  business: {
+    name: "K9 Method Dog Training",   // shown on result/booking
+    brandLine: "THE DIGITAL CANINE",  // agency or client brand on top bar
+    phone: "(555) 123-4567",
+    phoneHref: "tel:+15551234567",
+    serviceArea: "the Greater Austin area",
+    bookingUrl: "#",                  // Calendly / scheduler / thank-you URL
+    reviews: "150+",
+    rating: "4.9",
+    yearsOrDogs: "2,000+ dogs trained"
+  },
+  // Turn services ON/OFF. Order here = order on the goal screen.
+  enabledServices: ["boardTrain", "privateTraining", "puppy", "serviceDog", "protection"],
+  brand: { c1: "#667eea", c2: "#764ba2" }
+};
+
+/* ===========================================================================
+   2) SERVICE LIBRARY — copy + branching per program
+   =========================================================================== */
+const SERVICES = {
+  boardTrain: {
+    label: "Fast results without the daily work",
+    sub: "Drop-off / board & train",
+    emoji: "🏠",
+    goalDesc: "We live with & train your dog, you get a trained dog back",
+    badge: "Best match",
+    resultTitle: "Board & Train Program",
+    resultEmoji: "🏠",
+    resultBody: "Based on your answers, the fastest path to the dog you want is our immersive Board & Train. Your dog lives and learns with a professional trainer, then we transfer everything to you in hands-on go-home sessions — so the results actually stick at home.",
+    bullets: [
+      "2–4 week immersive program built around your dog's specific issues",
+      "Daily structured training, socialization & real-world proofing",
+      "Go-home lessons so YOU can keep the results",
+      "Most owners see the biggest change with the least effort"
+    ],
+    // optional service-specific branch question
+    branchQ: {
+      title: "How would you describe your dog's obedience today?",
+      sub: "This helps us scope the right program length.",
+      key: "currentLevel",
+      options: [
+        { emoji:"🙈", label:"No real training", desc:"Pretty much starting from scratch" },
+        { emoji:"🐾", label:"Knows the basics", desc:"Sit/stay but ignores them when it matters" },
+        { emoji:"⚡", label:"Specific problem behaviors", desc:"Reactivity, pulling, jumping, not listening" }
+      ]
+    }
+  },
+  privateTraining: {
+    label: "Train together, one-on-one",
+    sub: "Private / in-home lessons",
+    emoji: "🎯",
+    goalDesc: "Personal coaching for you and your dog",
+    badge: "Best match",
+    resultTitle: "Private Training Program",
+    resultEmoji: "🎯",
+    resultBody: "You and your dog learn best together. Our Private Training pairs you with a dedicated trainer for one-on-one sessions targeting your exact goals — so you build the skills and the relationship at the same time.",
+    bullets: [
+      "Customized 1-on-1 sessions around your goals & schedule",
+      "Hands-on coaching so you become your dog's trainer",
+      "A clear step-by-step plan between sessions",
+      "Ideal for obedience, manners & everyday listening"
+    ],
+    branchQ: null
+  },
+  puppy: {
+    label: "Start my puppy off right",
+    sub: "Puppy foundations",
+    emoji: "🐶",
+    goalDesc: "Set the foundation before bad habits start",
+    badge: "Best match",
+    resultTitle: "Puppy Foundations Program",
+    resultEmoji: "🐶",
+    resultBody: "The habits your puppy builds now last a lifetime. Our Puppy Foundations program installs the right behaviors early — potty training, socialization, manners and listening — so you skip the hard months most owners struggle through.",
+    bullets: [
+      "Critical socialization during the key development window",
+      "Potty training, crate training & bite-inhibition done right",
+      "Foundation obedience that grows with your puppy",
+      "Avoid the bad habits that are far harder to fix later"
+    ],
+    branchQ: null
+  },
+  serviceDog: {
+    label: "Train a service / support dog",
+    sub: "Service dog training",
+    emoji: "🦮",
+    goalDesc: "Task-trained support for a disability or condition",
+    badge: "Specialized program",
+    resultTitle: "Service Dog Training Program",
+    resultEmoji: "🦮",
+    resultBody: "Service dog work is specialized, and we treat it that way. We assess your dog's temperament and your needs, then build a task-training roadmap toward reliable public-access behavior and the specific tasks that support you.",
+    bullets: [
+      "Temperament & suitability assessment first",
+      "Custom task training for your specific needs",
+      "Public-access manners & reliability under distraction",
+      "Honest guidance on timeline & what's realistic"
+    ],
+    branchQ: {
+      title: "What kind of support do you need the dog trained for?",
+      sub: "So we can match the right specialist.",
+      key: "serviceType",
+      options: [
+        { emoji:"🧠", label:"Psychiatric / PTSD / anxiety", desc:"Emotional & psychiatric support tasks" },
+        { emoji:"🩺", label:"Medical alert / response", desc:"Diabetic, seizure, allergy alert, etc." },
+        { emoji:"🦽", label:"Mobility assistance", desc:"Bracing, retrieval, stability support" },
+        { emoji:"🧩", label:"Autism / child support", desc:"Support for a child or family member" }
+      ]
+    }
+  },
+  protection: {
+    label: "Protection / personal defense",
+    sub: "Protection work",
+    emoji: "🛡️",
+    goalDesc: "A trained protector that's safe with family",
+    badge: "Specialized program",
+    resultTitle: "Protection Training Program",
+    resultEmoji: "🛡️",
+    resultBody: "A real protection dog is controlled, stable and safe with your family first — and a serious deterrent second. We build obedience and temperament as the foundation, then layer protection work appropriate to your goals.",
+    bullets: [
+      "Rock-solid obedience & temperament foundation first",
+      "Protection skills matched to your real-world goals",
+      "Safe, controlled, and family-friendly by design",
+      "Honest assessment of your dog's suitability"
+    ],
+    branchQ: {
+      title: "What level of protection are you looking for?",
+      sub: "This shapes the program and timeline.",
+      key: "protectionLevel",
+      options: [
+        { emoji:"🏡", label:"Home & family deterrent", desc:"A confident, controlled deterrent" },
+        { emoji:"🚶", label:"Personal protection", desc:"Protection on and off the property" },
+        { emoji:"🏆", label:"Advanced / sport level", desc:"High-level or sport (IGP) work" }
+      ]
+    }
+  }
+};
+
+/* ===========================================================================
+   3) SHARED (non-branching) QUESTIONS
+   =========================================================================== */
+const SHARED = {
+  age: {
+    type:"single", key:"age",
+    title:"How old is your dog?",
+    sub:"Training looks a little different at every age.",
+    options:[
+      { emoji:"🍼", label:"Puppy", desc:"Under 6 months" },
+      { emoji:"🐕", label:"Adolescent", desc:"6 months – 2 years" },
+      { emoji:"🦴", label:"Adult", desc:"2 – 8 years" },
+      { emoji:"🌙", label:"Senior", desc:"8+ years" }
+    ]
+  },
+  size: {
+    type:"single", key:"size",
+    title:"What size is your dog?",
+    sub:"",
+    options:[
+      { emoji:"🐾", label:"Small", desc:"Under 25 lbs" },
+      { emoji:"🐕", label:"Medium", desc:"25 – 60 lbs" },
+      { emoji:"🐕‍🦺", label:"Large / giant", desc:"60+ lbs" },
+      { emoji:"❓", label:"Not sure / mixed", desc:"" }
+    ]
+  },
+  challenge: {
+    type:"multi", key:"challenges",
+    title:"What are you dealing with right now?",
+    sub:"Pick everything that applies — be honest, it helps us help you.",
+    options:[
+      { emoji:"🦮", label:"Pulling on the leash" },
+      { emoji:"😤", label:"Reactivity / aggression" },
+      { emoji:"🙉", label:"Won't listen / no recall" },
+      { emoji:"🦘", label:"Jumping & hyper / no manners" },
+      { emoji:"😰", label:"Anxiety / fear" },
+      { emoji:"🚽", label:"Potty / crate issues" },
+      { emoji:"🛋️", label:"Destructive / chewing" },
+      { emoji:"✨", label:"Just want a well-behaved dog" }
+    ]
+  },
+  experience: {
+    type:"single", key:"experience",
+    title:"Have you tried training before?",
+    sub:"",
+    options:[
+      { emoji:"🆕", label:"Never tried anything", desc:"This is our first attempt" },
+      { emoji:"📺", label:"YouTube / on my own", desc:"DIY, with mixed results" },
+      { emoji:"👥", label:"Group classes", desc:"Didn't fully solve it" },
+      { emoji:"🧑‍🏫", label:"Another trainer", desc:"Looking for better results" }
+    ]
+  },
+  timeline: {
+    type:"single", key:"timeline",
+    title:"How soon do you want to get started?",
+    sub:"",
+    options:[
+      { emoji:"🔥", label:"As soon as possible", desc:"I'm ready now" },
+      { emoji:"📅", label:"Within the next month", desc:"" },
+      { emoji:"🕰️", label:"1–3 months out", desc:"Planning ahead" },
+      { emoji:"🔎", label:"Just researching", desc:"Gathering info" }
+    ]
+  },
+  commitment: {
+    type:"single", key:"commitment",
+    title:"How committed are you to fixing this for good?",
+    sub:"Our programs are an investment in a results-driven, proven system — not a quick gimmick.",
+    options:[
+      { emoji:"💯", label:"All in — I want it solved", desc:"Ready to invest in the right program" },
+      { emoji:"👍", label:"Serious, want the best fit", desc:"Show me options & pricing" },
+      { emoji:"🤔", label:"Curious, comparing options", desc:"Still weighing it up" }
+    ]
+  }
+};
+
+/* ===========================================================================
+   4) BUILD THE STEP FLOW
+   =========================================================================== */
+const state = { answers:{} };
+
+function recommendedService(){
+  // goal stores a service key directly; fall back to first enabled service
+  const g = state.answers.goal;
+  if (g && CONFIG.enabledServices.includes(g)) return g;
+  return CONFIG.enabledServices[0];
+}
+
+function buildGoalStep(){
+  const options = CONFIG.enabledServices.map(key => {
+    const s = SERVICES[key];
+    return { value:key, emoji:s.emoji, label:s.label, desc:s.goalDesc };
+  });
+  return { type:"single", key:"goal",
+    title:"What's your #1 goal for your dog?",
+    sub:"This shapes the plan we build for you.",
+    options };
+}
+
+function buildBranchStep(){
+  // dynamic: depends on chosen goal/service
+  return { type:"branch" };
+}
+
+const FLOW = [
+  { type:"intro" },
+  buildGoalStep(),
+  SHARED.age,
+  SHARED.size,
+  SHARED.challenge,
+  buildBranchStep(),          // service-specific question (skipped if none)
+  SHARED.experience,
+  SHARED.timeline,
+  SHARED.commitment,
+  { type:"location" },
+  { type:"loader" },
+  { type:"result" },
+  { type:"contact" },
+  { type:"done" }
+];
+
+/* ===========================================================================
+   5) ENGINE
+   =========================================================================== */
+let idx = 0;
+const screen = document.getElementById('screen');
+const bar = document.getElementById('bar');
+const backBtn = document.getElementById('backBtn');
+
+// apply brand colors + brand line
+document.documentElement.style.setProperty('--c1', CONFIG.brand.c1);
+document.documentElement.style.setProperty('--c2', CONFIG.brand.c2);
+document.getElementById('brandMini').innerHTML =
+  CONFIG.business.brandLine + "<small>Find Your Dog's Plan</small>";
+
+// resolve a flow entry (handles the dynamic branch step)
+function resolved(i){
+  const step = FLOW[i];
+  if (step.type === "branch"){
+    const svc = SERVICES[recommendedService()];
+    if (svc && svc.branchQ){
+      return { type:"single", key:svc.branchQ.key, title:svc.branchQ.title,
+        sub:svc.branchQ.sub, options:svc.branchQ.options.map(o=>({...o, value:o.label})) };
+    }
+    return null; // no branch question for this service -> skip
+  }
+  return step;
+}
+
+// indices that count toward the progress bar (questions only)
+function questionIndices(){
+  const out=[];
+  FLOW.forEach((_,i)=>{ const r=resolved(i); if(r && (r.type==="single"||r.type==="multi"||r.type==="location")) out.push(i); });
+  return out;
+}
+
+function setProgress(){
+  const qs = questionIndices();
+  const pos = qs.filter(i=>i<=idx).length;
+  const pct = Math.min(100, Math.round((pos/(qs.length+1))*100)); // +1 leaves room before result
+  bar.style.width = (idx<=0?0:pct) + "%";
+}
+
+function go(n){
+  idx = n;
+  while(idx>0 && idx<FLOW.length && resolved(idx)===null) idx++; // skip null branch
+  render();
+}
+function next(){ go(idx+1); }
+function prev(){ let n=idx-1; while(n>0 && resolved(n)===null) n--; go(n); }
+
+backBtn.onclick = prev;
+
+function render(){
+  const step = resolved(idx);
+  backBtn.classList.toggle('show', idx>0 && idx < FLOW.length-1 && step.type!=="loader" && step.type!=="done");
+  setProgress();
+  screen.classList.remove('screen'); void screen.offsetWidth; screen.classList.add('screen'); // restart anim
+  screen.innerHTML = "";
+
+  if(step.type==="intro") return renderIntro();
+  if(step.type==="single") return renderSingle(step);
+  if(step.type==="multi") return renderMulti(step);
+  if(step.type==="location") return renderLocation();
+  if(step.type==="loader") return renderLoader();
+  if(step.type==="result") return renderResult();
+  if(step.type==="contact") return renderContact();
+  if(step.type==="done") return renderDone();
+}
+
+/* ---------- step number label among questions ---------- */
+function qLabel(){
+  const qs = questionIndices();
+  const pos = qs.indexOf(idx);
+  return pos>=0 ? `Question ${pos+1} of ${qs.length}` : "";
+}
+
+/* ---------- INTRO ---------- */
+function renderIntro(){
+  const b=CONFIG.business;
+  screen.innerHTML = `
+    <div class="hero">
+      <div class="paw">🐾</div>
+      <h1>What does YOUR dog really need?</h1>
+      <p>Answer 8 quick questions and get a personalized training plan built for your dog's age, breed and behavior — in under 60 seconds.</p>
+      <div class="trust">
+        <div><b>${b.rating}★</b>${b.reviews} reviews</div>
+        <div><b>${b.yearsOrDogs.split(' ')[0]}</b>${b.yearsOrDogs.replace(/^\S+\s/,'')}</div>
+        <div><b>Local</b>${b.serviceArea}</div>
+      </div>
+      <div class="stars">★★★★★</div>
+      <button class="cta" id="startBtn" style="margin-top:18px">Build My Dog's Plan →</button>
+      <div class="micro">Free • No obligation • Takes under a minute</div>
+    </div>`;
+  document.getElementById('startBtn').onclick = next;
+}
+
+/* ---------- SINGLE SELECT (auto-advance) ---------- */
+function renderSingle(step){
+  const cur = state.answers[step.key];
+  screen.innerHTML = `
+    <div class="step-count">${qLabel()}</div>
+    <h1 class="q">${step.title}</h1>
+    ${step.sub?`<div class="sub">${step.sub}</div>`:""}
+    <div class="opts" id="opts"></div>`;
+  const wrap = document.getElementById('opts');
+  step.options.forEach(o=>{
+    const val = o.value ?? o.label;
+    const el = document.createElement('button');
+    el.className = "opt" + (cur===val?" selected":"");
+    el.innerHTML = `<span class="emoji">${o.emoji||"🐾"}</span>
+      <span class="ot"><b>${o.label}</b>${o.desc?`<span>${o.desc}</span>`:""}</span>
+      <span class="check">✓</span>`;
+    el.onclick = ()=>{ state.answers[step.key]=val; setTimeout(next,180); };
+    wrap.appendChild(el);
+  });
+}
+
+/* ---------- MULTI SELECT (continue button) ---------- */
+function renderMulti(step){
+  const cur = new Set(state.answers[step.key]||[]);
+  screen.innerHTML = `
+    <div class="step-count">${qLabel()}</div>
+    <h1 class="q">${step.title}</h1>
+    ${step.sub?`<div class="sub">${step.sub}</div>`:""}
+    <div class="opts" id="opts"></div>
+    <button class="cta" id="cont" ${cur.size?"":"disabled"}>Continue →</button>`;
+  const wrap=document.getElementById('opts');
+  const cont=document.getElementById('cont');
+  step.options.forEach(o=>{
+    const val=o.label;
+    const el=document.createElement('button');
+    el.className="opt"+(cur.has(val)?" selected":"");
+    el.innerHTML=`<span class="emoji">${o.emoji||"🐾"}</span>
+      <span class="ot"><b>${o.label}</b></span>
+      <span class="check">✓</span>`;
+    el.onclick=()=>{
+      if(cur.has(val))cur.delete(val); else cur.add(val);
+      el.classList.toggle('selected');
+      state.answers[step.key]=[...cur];
+      cont.disabled = cur.size===0;
+    };
+    wrap.appendChild(el);
+  });
+  cont.onclick=next;
+}
+
+/* ---------- LOCATION ---------- */
+function renderLocation(){
+  const v = state.answers.zip || "";
+  screen.innerHTML = `
+    <div class="step-count">${qLabel()}</div>
+    <h1 class="q">Where are you located?</h1>
+    <div class="sub">We serve ${CONFIG.business.serviceArea}. Enter your ZIP so we can confirm availability near you.</div>
+    <div class="field">
+      <label for="zip">ZIP / Postal code</label>
+      <input id="zip" inputmode="numeric" autocomplete="postal-code" placeholder="e.g. 78701" value="${v}">
+    </div>
+    <button class="cta" id="cont" ${v?"":"disabled"}>See My Plan →</button>`;
+  const inp=document.getElementById('zip'); const cont=document.getElementById('cont');
+  inp.addEventListener('input',()=>{ state.answers.zip=inp.value.trim(); cont.disabled=inp.value.trim().length<3; });
+  inp.addEventListener('keypress',e=>{ if(e.key==="Enter"&&!cont.disabled)next(); });
+  cont.onclick=next;
+}
+
+/* ---------- LOADER ---------- */
+function renderLoader(){
+  screen.innerHTML = `
+    <div class="loader">
+      <div class="ring"></div>
+      <h2>Building your dog's custom plan…</h2>
+      <div class="tick" id="tick"></div>
+    </div>`;
+  const ticks=[
+    "Analyzing your dog's age & breed…",
+    "Matching the right training method…",
+    "Reviewing your goals & challenges…",
+    "Checking availability in your area…",
+    "Almost ready…"
+  ];
+  let i=0; const t=document.getElementById('tick');
+  t.textContent=ticks[0];
+  const iv=setInterval(()=>{ i++; if(i<ticks.length)t.textContent=ticks[i]; },650);
+  setTimeout(()=>{ clearInterval(iv); next(); },3300);
+}
+
+/* ---------- RESULT ---------- */
+function renderResult(){
+  const key = recommendedService();
+  const s = SERVICES[key];
+  const a = state.answers;
+  const ch = (a.challenges||[]).slice(0,2).join(" & ").toLowerCase();
+  const intro = ch ? `Because you're dealing with <b>${ch}</b>, ` : "";
+  screen.innerHTML = `
+    <div class="result">
+      <span class="badge">${s.badge}</span>
+      <h1>Your dog's best-fit program is ready 🎉</h1>
+      <div class="reco">
+        <div class="rtitle"><span>${s.resultEmoji}</span>${s.resultTitle}</div>
+        <p>${intro}${s.resultBody}</p>
+        <ul>${s.bullets.map(b=>`<li>${b}</li>`).join("")}</ul>
+      </div>
+      <div class="summary">
+        <b>Your dog's profile:</b><br>
+        ${a.age||"—"} • ${a.size||"—"}${a.challenges?.length?` • ${a.challenges.length} focus area${a.challenges.length>1?"s":""}`:""}${a.timeline?` • Start: ${a.timeline}`:""}
+      </div>
+      <button class="cta" id="claim">Get My Plan + Pricing →</button>
+      <div class="micro">Enter your details next so ${CONFIG.business.name} can send your custom plan and confirm openings near you.</div>
+    </div>`;
+  document.getElementById('claim').onclick=next;
+}
+
+/* ---------- CONTACT CAPTURE ---------- */
+function renderContact(){
+  const a=state.answers;
+  screen.innerHTML = `
+    <div class="step-count">Last step</div>
+    <h1 class="q">Where should we send your dog's plan?</h1>
+    <div class="sub">We'll text/email your personalized plan and a few openings to choose from. No spam, ever.</div>
+    <div class="field"><label for="name">First name</label><input id="name" autocomplete="given-name" placeholder="Your first name"></div>
+    <div class="field"><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" placeholder="(555) 123-4567"></div>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@email.com"></div>
+    <button class="cta" id="submit" disabled>Send My Plan & See Openings →</button>
+    <div class="micro">🔒 Your info is private. By submitting you agree to be contacted about training. Msg rates may apply.</div>`;
+  const name=document.getElementById('name'), phone=document.getElementById('phone'), email=document.getElementById('email');
+  const btn=document.getElementById('submit');
+  const valid=()=> name.value.trim() && phone.value.replace(/\D/g,'').length>=10 && /\S+@\S+\.\S+/.test(email.value);
+  [name,phone,email].forEach(i=>i.addEventListener('input',()=>{ btn.disabled=!valid(); }));
+  btn.onclick=()=>{
+    a.name=name.value.trim(); a.phone=phone.value.trim(); a.email=email.value.trim();
+    submitLead(a); next();
+  };
+}
+
+/* ---------- DONE / BOOKING ---------- */
+function renderDone(){
+  backBtn.classList.remove('show');
+  bar.style.width="100%";
+  const b=CONFIG.business;
+  screen.innerHTML = `
+    <div class="done">
+      <div class="big">✅</div>
+      <h1>You're all set, ${state.answers.name||"friend"}!</h1>
+      <p>${b.name} is reviewing your dog's plan now and will reach out shortly. Want results faster? Lock in your spot below.</p>
+      <a class="cta" id="book" style="display:block;text-decoration:none;text-align:center" href="${b.bookingUrl}">📅 Book My Free Strategy Call</a>
+      <div class="callbox">
+        Prefer to talk now? Call ${b.name}:<br>
+        <a href="${b.phoneHref}">${b.phone}</a>
+      </div>
+      <div class="micro">Spots fill up — booking now guarantees your place.</div>
+    </div>`;
+  const book=document.getElementById('book');
+  if(b.bookingUrl==="#"){ book.addEventListener('click',e=>e.preventDefault()); }
+}
+
+/* ===========================================================================
+   6) LEAD HANDOFF  — wire to your CRM / Meta CAPI / GTM here
+   =========================================================================== */
+function submitLead(data){
+  const payload = {
+    event: "quiz_lead",
+    recommendedProgram: recommendedService(),
+    ...data
+  };
+  console.log("LEAD CAPTURED →", payload);
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push(payload);
+  // Example Meta Pixel (uncomment & add pixel):
+  // if(window.fbq) fbq('track','Lead',{content_name:payload.recommendedProgram});
+}
+
+/* boot */
+render();
+</script>
+</body>
+</html>
